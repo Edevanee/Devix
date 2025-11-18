@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devix | أداة ضبط إحداثيات Avatar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #5865f2; /* لون ديسكورد الأزرق */
+            --secondary-color: #f04747; /* لون التنبيهات */
+            --bg-dark: #2f3136;
+            --bg-medium: #36393f;
+            --bg-light: #40444b;
+            --text-color: #dcddde;
+        }
+        body {
+            font-family: 'Cairo', Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px rgba(88, 101, 242, 0.5);
+        }
+        h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 5px;
+            margin-bottom: 15px;
+        }
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            width: 95%;
+            max-width: 1500px;
+            margin-bottom: 30px;
+        }
+        .controls, .preview-area {
+            background-color: var(--bg-medium);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        .controls {
+            flex: 1;
+            min-width: 350px;
+            height: fit-content;
+        }
+        .preview-area {
+            flex: 2.5;
+            min-width: 650px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 550px;
+            position: relative;
+            overflow: hidden;
+        }
+        #image-container {
+            position: relative;
+            display: inline-block;
+            border: 3px dashed var(--primary-color);
+            overflow: hidden;
+            background-color: #202225;
+            display: none;
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 8px;
+        }
+        #background-image {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            pointer-events: none;
+        }
+        #avatar-overlay {
+            position: absolute;
+            width: 100px; 
+            height: 100px; 
+            border-radius: 50%;
+            border: 4px solid var(--secondary-color);
+            box-shadow: 0 0 20px rgba(240, 71, 71, 0.9);
+            background-size: cover;
+            background-position: center;
+            background-color: rgba(0, 0, 0, 0.5);
+            cursor: grab;
+            display: none;
+            box-sizing: border-box;
+            transition: border-color 0.1s;
+        }
+        #avatar-overlay:active {
+            cursor: grabbing;
+            border-color: #ff9800;
+        }
+        .placeholder-message {
+            position: absolute;
+            color: #72767d;
+            font-size: 1.4em;
+            text-align: center;
+            padding: 20px;
+        }
+        .coords {
+            width: 95%;
+            max-width: 1500px;
+            margin-top: 20px;
+            padding: 25px;
+            background-color: #202225;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+        .coords pre {
+            background-color: #1e2124;
+            padding: 20px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 1.1em;
+            color: #4CAF50; /* لون الكود الأخضر */
+            border: 1px solid #30363d;
+            overflow-x: auto;
+        }
+        input[type="file"], input[type="range"], button {
+            margin-bottom: 15px;
+            width: 100%;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid var(--bg-light);
+            background-color: var(--bg-light);
+            color: var(--text-color);
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s;
+        }
+        input[type="file"]:hover, button:hover {
+            background-color: #4f545c;
+        }
+        button {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #4752c4;
+            transform: translateY(-1px);
+        }
+        #radius-display {
+            display: block;
+            margin-top: -10px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #aaa;
+            text-align: left;
+        }
+        .powered-by {
+            margin-top: 30px;
+            font-size: 0.8em;
+            color: #72767d;
+        }
+        .powered-by span {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h2><span role="img" aria-label="أداة">🎯</span> Devix Avatar Position Tool V1.0</h2>
+    <div class="container">
+        
+        <div class="controls">
+            <h3><span role="img" aria-label="إعدادات">⚙️</span> إعدادات التحكم والصور</h3>
+            
+            <label for="bg-file">تحميل صورة الخلفية (Welcome Image)</label>
+            <input type="file" id="bg-file" accept="image/*">
+
+            <label for="avatar-size">حجم نصف قطر الدائرة (Radius)</label>
+            <input type="range" id="avatar-size" min="20" max="150" value="50">
+            <span id="radius-display">القطر (Size): 100px | نصف القطر (Radius): 50px</span>
+
+            <label for="avatar-file">تحميل صورة Avatar (للمعاينة فقط)</label>
+            <input type="file" id="avatar-file" accept="image/*">
+            
+        </div>
+
+        <div class="preview-area">
+            <div id="image-container">
+                <img id="background-image" src="" alt="Background Image">
+                <div id="avatar-overlay"></div>
+            </div>
+            <div id="placeholder" class="placeholder-message">
+                <span role="img" aria-label="تحذير">🖼️</span> ابدأ بتحميل صورة الخلفية للترحيب لعرض مساحة العمل.
+            </div>
+        </div>
+    </div>
+
+    <div class="coords">
+        <h3><span role="img" aria-label="إحداثيات">📋</span> الإحداثيات النهائية لملف `config.json`</h3>
+        <pre id="output-coords">
+// قم بتحميل صورة الخلفية، ثم اضبط حجم وموقع دائرة Avatar.
+// ستظهر الإحداثيات هنا تلقائياً لتنسخها إلى ملف config.json.
+        </pre>
+        <button onclick="copyCoords()">نسخ الكود إلى الحافظة</button>
+    </div>
+    
+    <div class="powered-by">Powered By <span>Devix</span></div>
+
+    <script>
+        const bgFile = document.getElementById('bg-file');
+        const avatarFile = document.getElementById('avatar-file');
+        const avatarSizeInput = document.getElementById('avatar-size');
+        const radiusDisplay = document.getElementById('radius-display');
+        const bgImage = document.getElementById('background-image');
+        const avatarOverlay = document.getElementById('avatar-overlay');
+        const imageContainer = document.getElementById('image-container');
+        const outputCoords = document.getElementById('output-coords');
+        const placeholder = document.getElementById('placeholder');
+
+        let isDragging = false;
+        let currentRadius = parseInt(avatarSizeInput.value);
+        let dragOffsetX, dragOffsetY;
+
+        function updateCoords() {
+            if (!bgImage.src || bgImage.style.display === 'none') {
+                outputCoords.textContent = "// قم بتحميل صورة الخلفية أولاً.";
+                return;
+            }
+
+            const currentLeftPx = parseFloat(avatarOverlay.style.left);
+            const currentTopPx = parseFloat(avatarOverlay.style.top);
+
+            const centerX = Math.round(currentLeftPx + currentRadius);
+            const centerY = Math.round(currentTopPx + currentRadius);
+            
+            outputCoords.textContent = `
+    "avatar": {
+        // الإحداثي الأفقي لمركز الدائرة (Center X)
+        "x": ${centerX}, 
+        // الإحداثي العمودي لمركز الدائرة (Center Y)
+        "y": ${centerY}, 
+        // نصف قطر الدائرة (Radius)
+        "radius": ${currentRadius}, 
+        // حجم الصورة المستديرة التي سيتم جلبها من Discord
+        "size": 128 
+    }
+            `.trim();
+        }
+
+        function setAvatarOverlayPositionAndSize(x, y, radius) {
+            avatarOverlay.style.width = `${radius * 2}px`;
+            avatarOverlay.style.height = `${radius * 2}px`;
+            avatarOverlay.style.left = `${x}px`;
+            avatarOverlay.style.top = `${y}px`;
+        }
+        
+        function copyCoords() {
+            navigator.clipboard.writeText(outputCoords.textContent.trim());
+            alert('تم نسخ الإحداثيات بنجاح!');
+        }
+        
+        // --- معالجات الأحداث (Events) ---
+        
+        bgFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    bgImage.src = event.target.result;
+                    bgImage.onload = () => {
+                        imageContainer.style.display = 'block';
+                        placeholder.style.display = 'none';
+
+                        // نحتاج لاستخدام الأبعاد الأصلية للصورة
+                        imageContainer.style.width = `${bgImage.naturalWidth}px`;
+                        imageContainer.style.height = `${bgImage.naturalHeight}px`;
+
+                        const initialX = (bgImage.naturalWidth / 2) - currentRadius;
+                        const initialY = (bgImage.naturalHeight / 2) - currentRadius;
+                        setAvatarOverlayPositionAndSize(initialX, initialY, currentRadius);
+                        avatarOverlay.style.display = 'block';
+
+                        updateCoords();
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        avatarFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    avatarOverlay.style.backgroundImage = `url(${event.target.result})`;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        avatarSizeInput.addEventListener('input', (e) => {
+            currentRadius = parseInt(e.target.value);
+            radiusDisplay.textContent = `القطر (Size): ${currentRadius * 2}px | نصف القطر (Radius): ${currentRadius}px`;
+            
+            const oldDiameter = avatarOverlay.offsetWidth;
+            const newDiameter = currentRadius * 2;
+            
+            const currentLeft = parseFloat(avatarOverlay.style.left) || 0;
+            const currentTop = parseFloat(avatarOverlay.style.top) || 0;
+            
+            const newLeft = currentLeft - ((newDiameter - oldDiameter) / 2);
+            const newTop = currentTop - ((newDiameter - oldDiameter) / 2);
+
+            setAvatarOverlayPositionAndSize(newLeft, newTop, currentRadius);
+            updateCoords();
+        });
+
+        // --- وظائف السحب والإفلات (Drag and Drop) ---
+
+        avatarOverlay.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || bgImage.style.display === 'none') return;
+            isDragging = true;
+            avatarOverlay.style.cursor = 'grabbing';
+            dragOffsetX = e.clientX - avatarOverlay.getBoundingClientRect().left;
+            dragOffsetY = e.clientY - avatarOverlay.getBoundingClientRect().top;
+            e.preventDefault();
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                avatarOverlay.style.cursor = 'grab';
+                updateCoords();
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const containerRect = imageContainer.getBoundingClientRect();
+            
+            let newLeft = e.clientX - containerRect.left - dragOffsetX;
+            let newTop = e.clientY - containerRect.top - dragOffsetY;
+            
+            const maxLeft = containerRect.width - (currentRadius * 2);
+            const maxTop = containerRect.height - (currentRadius * 2);
+
+            newLeft = Math.max(0, Math.min(newLeft, maxLeft));
+            newTop = Math.max(0, Math.min(newTop, maxTop));
+            
+            setAvatarOverlayPositionAndSize(newLeft, newTop, currentRadius);
+            updateCoords();
+        });
+        
+        // --- تهيئة البدء ---
+        radiusDisplay.textContent = `القطر (Size): ${currentRadius * 2}px | نصف القطر (Radius): ${currentRadius}px`;
+        avatarOverlay.style.backgroundImage = 'url(https://i.imgur.com/u1x4l7r.png)'; 
+    </script>
+</body>
+</html>
